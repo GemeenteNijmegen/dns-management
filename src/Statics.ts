@@ -183,6 +183,11 @@ export class Statics {
     region: 'eu-central-1',
   };
 
+  static readonly gnOpenFormsDev = {
+    account: '614893234438',
+    region: 'eu-central-1',
+  };
+
   static readonly gnOpenFormsAccp = {
     account: '043309345347',
     region: 'eu-central-1',
