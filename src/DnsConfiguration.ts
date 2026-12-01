@@ -188,6 +188,11 @@ export const DnsConfiguration: SubdomainConfiguration[] = [
     enableDnsSec: true,
   },
   {
+    environment: Statics.gnOpenFormsDev,
+    name: 'open-forms-dev',
+    enableDnsSec: true,
+  },
+  {
     environment: Statics.gnOpenFormsAccp,
     name: 'open-forms-accp',
     enableDnsSec: true,

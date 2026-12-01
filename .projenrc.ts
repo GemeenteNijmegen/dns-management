@@ -26,6 +26,8 @@ const project = new GemeenteNijmegenCdkApp({
     '.DS_Store',
   ],
   jestOptions: {
+    jestVersion: '^30',
+    experimentalVmModules: true,
     jestConfig: {
       setupFiles: ['dotenv/config'],
     },
