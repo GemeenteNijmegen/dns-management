@@ -44,7 +44,7 @@ export class DnsRootStack extends cdk.Stack {
      */
     const arn = this.cspNijmegenZone.hostedZoneArn;
     props.configuration.subdomains.forEach(acc => {
-      this.enableDelegationToAccount(arn, acc.environment, acc.name);
+      this.enableDelegationToAccount(arn, this.cspNijmegenZone.zoneName, acc.environment, acc.name);
     });
 
     // New way to add CNAME and DS records to the root
@@ -72,11 +72,12 @@ export class DnsRootStack extends cdk.Stack {
   /**
    * Create a role specificly for each account to manage the csp-nijmegen.nl hosted zone
    * @param arn the csp-nijmegen hosted zone arn
+   * @param zoneName the name of the csp-nijmegen hosted zone (used to restrict the records the role may change)
    * @param environment the environment (account) to enable csp-nijmegen management for
    * @param name the name of the subdomain
    * @returns
    */
-  enableDelegationToAccount(arn: string, environment: Environment, name: string) {
+  enableDelegationToAccount(arn: string, zoneName: string, environment: Environment, name: string) {
     if (environment.account == undefined) {
       throw `No account provided could not create delegation policy for ${name}`;
     }
@@ -95,6 +96,13 @@ export class DnsRootStack extends cdk.Stack {
                 'route53:ChangeResourceRecordSets',
               ],
               resources: [arn],
+              // Only allow changing the delegation (NS) and DS records of the account's own subdomain
+              conditions: {
+                'ForAllValues:StringEquals': {
+                  'route53:ChangeResourceRecordSetsNormalizedRecordNames': [`${name}.${zoneName}`.toLowerCase()],
+                  'route53:ChangeResourceRecordSetsRecordTypes': ['NS', 'DS'],
+                },
+              },
             }),
             new IAM.PolicyStatement({
               effect: IAM.Effect.ALLOW,

@@ -1,5 +1,5 @@
 import { App, Aspects, Stack } from 'aws-cdk-lib';
-import { Annotations, Match } from 'aws-cdk-lib/assertions';
+import { Annotations, Match, Template } from 'aws-cdk-lib/assertions';
 import { AwsSolutionsChecks } from 'cdk-nag';
 import { Node } from 'constructs';
 import { AccountStage } from '../src/AccountStage';
@@ -63,6 +63,30 @@ test('Snapshot', () => {
   expect(app.synth().getStackArtifact(dnssecstack.artifactId).template).toMatchSnapshot();
   expect(app.synth().getStackArtifact(dnsRoot.artifactId).template).toMatchSnapshot();
 
+});
+
+test('Delegation role only allows NS and DS changes on own subdomain', () => {
+  const app = new App();
+  const dnsRoot = new DnsRootStack(app, 'dnsroot-stack', { configuration });
+  Template.fromStack(dnsRoot).hasResourceProperties('AWS::IAM::Role', {
+    Policies: Match.arrayWith([
+      Match.objectLike({
+        PolicyDocument: Match.objectLike({
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Action: 'route53:ChangeResourceRecordSets',
+              Condition: {
+                'ForAllValues:StringEquals': {
+                  'route53:ChangeResourceRecordSetsNormalizedRecordNames': ['snapshot-subdomain.csp-nijmegen.nl'],
+                  'route53:ChangeResourceRecordSetsRecordTypes': ['NS', 'DS'],
+                },
+              },
+            }),
+          ]),
+        }),
+      }),
+    ]),
+  });
 });
 
 function checkNagStack(stack: Stack) {
